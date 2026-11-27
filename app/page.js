@@ -7,6 +7,7 @@ import { canvasSample, audioSample } from './fingerprint.mjs';
 import { readConnection } from './connection.mjs';
 import { localCandidates } from './rtc.mjs';
 import Habits from './Habits';
+import Phishing from './Phishing';
 import Opening from './Opening';
 import {LiveBlog,TypedP} from './LiveBlog';
 function Sun(){return <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>}
@@ -94,9 +95,10 @@ export default function Page(){
     <TypedP>That is the gathering. <em>The attack would be a separate step.</em> I still do not have your name, your inbox or your passwords. These readings do not give me those things.</TypedP>
     <TypedP>If I already had a way to reach you, I could try to make a message sound more believable: mention a provider, use the right language, pretend to be a familiar service. That would be a phishing attempt, not a browser exploit. A plausible detail is not proof of who sent the message.</TypedP>
     <Habits/>
+    <Phishing lookup={lookup} browser={browser}/>
     <TypedP>Being recognisable isn&apos;t the same as being hacked. An address isn&apos;t an open door. A fingerprint isn&apos;t a password. The interesting question is what someone can learn, what they can actually use, and <em>where the trail ends.</em></TypedP>
     <TypedP className="closing">That&apos;s what we&apos;re here to look at.<br/>A mirror. <i>Not an attack.</i></TypedP>
-    <TypedP className="privacy-note">This reading asks <a href="https://ipapi.co/privacy/" target="_blank" rel="noreferrer">ipapi.co</a> for your public IP, approximate area and provider. That service receives your IP to answer. It also receives normal browser request headers and may keep request logs under its privacy policy. This page keeps the result only in page memory and sends it nowhere else. Your theme choice stays in this tab&apos;s session storage. Language, screen, time-zone, device, graphics and network-estimate readings stay on this page; this page does not attach those measurements to the IP request. Canvas and offline-audio sample digests also stay in memory. They are not stored, transmitted or combined into an identity. Optional habit answers also stay in page memory and reset on reload. WebRTC candidates stay local too; no peer connection is established and no STUN or TURN service is used.</TypedP>
+    <TypedP className="privacy-note">This reading asks <a href="https://ipapi.co/privacy/" target="_blank" rel="noreferrer">ipapi.co</a> for your public IP, approximate area and provider. That service receives your IP to answer. It also receives normal browser request headers and may keep request logs under its privacy policy. This page keeps the result only in page memory and sends it nowhere else. Your theme choice stays in this tab&apos;s session storage. Language, screen, time-zone, device, graphics and network-estimate readings stay on this page; this page does not attach those measurements to the IP request. Canvas and offline-audio sample digests also stay in memory. They are not stored, transmitted or combined into an identity. Optional habit answers also stay in page memory and reset on reload. The sample phishing text is assembled in your browser and sent nowhere. WebRTC candidates stay local too; no peer connection is established and no STUN or TURN service is used.</TypedP>
    </article></LiveBlog>
   </main>
   <footer><span>how hackable are you?</span><span>Public IP + browser clues</span></footer>
