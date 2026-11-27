@@ -16,3 +16,15 @@ article .privacy-note{font-size:15px;line-height:1.45;color:var(--muted);margin-
 .prose-awaiting{display:none}.reading-control{font:inherit;font-size:16px;color:var(--muted);border:0;border-bottom:1px dotted var(--faint);background:none;padding:8px 0;margin:0 0 32px;cursor:pointer}.reading-control[hidden]{display:none}
 
 .lure{color:var(--pink);font-style:italic;overflow-wrap:anywhere;max-width:30em;margin-left:auto;margin-right:auto}.lookalike em{overflow-wrap:anywhere}.phishing-flow a{color:inherit;text-decoration-color:var(--pink);text-underline-offset:4px}.phishing-flow .phishing-limits{font-size:16px;color:var(--muted)}
+
+::selection{background:var(--pink);color:var(--bg)}
+article p{text-wrap:pretty;font-kerning:normal;font-feature-settings:'kern','liga','onum';hanging-punctuation:first}
+article p.opening,article p.closing,.lure,.habit-choice{text-wrap:balance}
+.live-prose:not(.prose-awaiting){animation:arrive .55s cubic-bezier(.2,.7,.2,1) both}
+article em{transition:color .25s}
+.lure{font-size:1.12em;line-height:1.4;margin-top:34px;margin-bottom:34px}
+.lure::before{content:'new message, unknown number';display:block;font-style:normal;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin-bottom:14px}
+.lookalike em{letter-spacing:.01em}
+a:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--pink);outline-offset:4px;border-radius:2px}
+.habit-choice select{transition:border-color .2s}.habit-choice select:hover{border-bottom-style:solid}
+@media(prefers-reduced-motion:reduce){.live-prose:not(.prose-awaiting){animation:none}}
