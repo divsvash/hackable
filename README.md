@@ -1,6 +1,6 @@
 # How hackable are you?
 
-Layer 2 local review build. The public repository contains the 27 approved Layer 1 commits. Layer 2 changes in this archive are local and unpushed pending approval. No website has been deployed.
+A live browser reconnaissance essay. Layer 1 reads what a visit broadcasts, layer 2 covers what you plug into, layer 3 shows how a phishing message gets built from those readings.
 
 ## Built locally
 
@@ -13,9 +13,13 @@ The approved continuous Cormorant Garamond essay, pitch-black/off-white switch a
 - Local WebRTC ICE candidates, classified as visible IP or mDNS hostname. An empty ICE-server list means no external STUN or TURN. This is not a public-route or VPN-leak test.
 - Browser connection type where reported, effective performance class, rounded downlink/RTT estimates and actual page protocol. A 4g performance class does not establish cellular or Wi-Fi. Performance is not a safety score.
 
+## Layer 3: phishing
+
+Drafts a sample scam text in the visitor's own browser from the provider and area the IP lookup returned, falling back to a generic notice if it fails. The link points at a reserved `.example` domain. Lookalike hosts (digit swap, Cyrillic letters, a subdomain trick) are parsed by the browser's own URL parser, not hardcoded. One optional dropdown, no score. Nothing is sent anywhere, and the page makes no claim that the draft would fool anyone.
+
 ## Not measured
 
-No negotiated TLS cipher/version, JA3/JA4, passive TCP fingerprint, authoritative DNS-resolver test, open-port scan, router encryption check, malware check or confirmed VPN detection. No security grade or hack-probability score. No later habit/phishing/breach layers.
+No negotiated TLS cipher/version, JA3/JA4, passive TCP fingerprint, authoritative DNS-resolver test, open-port scan, router encryption check, malware check or confirmed VPN detection. No security grade or hack-probability score. No breach-lookup layer.
 
 TLS ClientHello data needs a diagnostic service observing the actual TLS termination. Passive TCP inference needs packet visibility. Resolver attribution needs a controlled authoritative DNS setup and delegated domain. None is supplied by a Next.js static export.
 
@@ -111,3 +115,7 @@ After the opening, the essay writes itself from top to bottom. Canvas, audio and
 Reduced-motion readers get the text without typing. An optional “Show full essay without typing” control also removes the prose animation. The opening disclosure stays visible from the start. The recon-to-attack transition explains how clues could support a phishing pretext without claiming that the page knows a visitor's name, email or password. No phishing messages are sent, credentials requested or attacks performed.
 
 Run `npm test` for the 36 measurement and advice tests. Run `node verify-opening.mjs` after `npm run build` for natural full-page typing completion, delayed and failed lookup handling, reduced-motion behavior, skip control and responsive layout. Its example IP/provider are deliberate test fixtures, clearly labelled in the recording. Other browser measurements in those captures come from the test browser, not a visitor's phone. The earlier regression scripts use reduced motion so their assertions do not depend on typing speed.
+
+## GitHub Pages
+
+Build with `NEXT_PUBLIC_BASE_PATH=/hackable npx next build` and publish `out/` to the `gh-pages` branch. Without the variable the export builds for the site root.
