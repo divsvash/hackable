@@ -12,6 +12,11 @@ export const habits={
  usb:{label:'If I find an unfamiliar USB drive, I',options:[['unknown','prefer not to say'],['connect','plug it in to find its owner'],['avoid','leave it disconnected and hand it to staff or IT']],responses:{
  unknown:'I cannot see what you have plugged in before. The useful boundary is simple: do not connect an unfamiliar drive or accessory to your own device to investigate it.',
  connect:'Curiosity gives an attacker an opening. An unfamiliar device can carry malicious files or behave as something other than storage. Do not plug it into your own computer to identify its owner. Hand it to staff or IT instead.',
- avoid:'You leave the device disconnected. That denies this attempt a place to start. Staff or IT can handle it under their own procedures; you do not need to test it yourself.'}}
+ avoid:'You leave the device disconnected. That denies this attempt a place to start. Staff or IT can handle it under their own procedures; you do not need to test it yourself.'}},
+ message:{label:'When a message says my account will be locked, I usually',options:[['unknown','prefer not to say'],['click','tap the link and sort it out'],['route','open the app or type the address myself'],['ignore','ignore it unless I was expecting something']],responses:{
+ unknown:'I cannot see what you do with a message like that. The safe habit is small: the message does not get to choose where you go next.',
+ click:'Then the deadline did its job. I did not break anything; I borrowed your hurry. Next time open the app or type the address yourself, and treat a countdown as a reason to slow down.',
+ route:'That takes the link out of my hands. The page I built never gets a visit. It is not a guarantee against everything, but it beats the trick this message depends on.',
+ ignore:'Fair, until the one you were expecting. An order, a delivery, a bank alert are what I would imitate. Checking in the app costs you thirty seconds either way.'}}
 };
 export function habitResponse(kind,value){const h=Object.hasOwn(habits,kind)?habits[kind]:null;return h?(Object.hasOwn(h.responses,value)?h.responses[value]:h.responses.unknown):null}
