@@ -1,10 +1,11 @@
 {
-  "name": "hackable-piece-1",
+  "name": "hackable",
   "version": "1.0.0",
-  "description": "A live browser reconnaissance essay, built as a static Next.js export.",
+  "description": "A page that reads itself out loud: what a browser gives away, one reading at a time.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "build:static": "node scripts/build-static.mjs",
     "start": "next start",
     "test": "node --test *.test.mjs"
   },
