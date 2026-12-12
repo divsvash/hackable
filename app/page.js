@@ -32,7 +32,7 @@ function typeNode(node,state){
  }
  return node;
 }
-function TypedReading({children,onComplete}){
+function TypedReading({children,onComplete,activeReadingRef}){
  const total=textLength(children);
  const [visible,setVisible]=useState(0);
  const onCompleteRef=useRef(onComplete);
@@ -40,16 +40,32 @@ function TypedReading({children,onComplete}){
  useEffect(()=>{
   setVisible(0);
   let count=0;
+  let settled=false;
+  let completionTimer;
+  const finish=()=>{
+   if(settled||count>=total)return;
+   settled=true;
+   clearInterval(timer);
+   count=total;
+   setVisible(total);
+   completionTimer=setTimeout(()=>onCompleteRef.current?.(),READING_PAUSE_MS);
+  };
   const timer=setInterval(()=>{
    count=Math.min(total,count+1);
    setVisible(count);
    if(count>=total){
+    settled=true;
     clearInterval(timer);
-    setTimeout(()=>onCompleteRef.current?.(),READING_PAUSE_MS);
+    completionTimer=setTimeout(()=>onCompleteRef.current?.(),READING_PAUSE_MS);
    }
   },TYPE_MS);
-  return ()=>clearInterval(timer);
- },[total]);
+  activeReadingRef.current=finish;
+  return ()=>{
+   clearInterval(timer);
+   clearTimeout(completionTimer);
+   if(activeReadingRef.current===finish)activeReadingRef.current=null;
+  };
+ },[total,activeReadingRef]);
  const state={position:0,visible};
  return <>{typeNode(children,state)}</>;
 }
@@ -62,6 +78,8 @@ export default function Page(){
  const [phase,setPhase]=useState('reading');
  const [shown,setShown]=useState(1);
  const [panel,setPanel]=useState(null);
+ const activeReadingRef=useRef(null);
+ const lastTouchRef=useRef(0);
 
  const [browser,setBrowser]=useState(null);
  const [device,setDevice]=useState(null);
@@ -111,6 +129,31 @@ export default function Page(){
  const rows=useMemo(()=>buildReadings({browser,device,graphics,canvas,audio,rtc,connection,ip}),[browser,device,graphics,canvas,audio,rtc,connection,ip]);
  const done=phase==='done';
 
+ useEffect(()=>{
+  const isThemeSwitch=event=>event.target instanceof Element&&Boolean(event.target.closest('.theme-switch'));
+  const finishCurrent=event=>{if(!isThemeSwitch(event))activeReadingRef.current?.()};
+  const finishOnTouch=event=>{
+   if(isThemeSwitch(event))return;
+   lastTouchRef.current=Date.now();
+   finishCurrent(event);
+  };
+  const finishOnClick=event=>{
+   if(Date.now()-lastTouchRef.current<900)return;
+   finishCurrent(event);
+  };
+  const finishOnEnter=event=>{
+   if(event.key==='Enter'&&!event.repeat)finishCurrent(event);
+  };
+  window.addEventListener('touchstart',finishOnTouch,{passive:true});
+  window.addEventListener('click',finishOnClick);
+  window.addEventListener('keydown',finishOnEnter);
+  return ()=>{
+   window.removeEventListener('touchstart',finishOnTouch);
+   window.removeEventListener('click',finishOnClick);
+   window.removeEventListener('keydown',finishOnEnter);
+  };
+ },[]);
+
  function advance(){
   setShown(count=>{
    const value=Math.min(rows.length,count+1);
@@ -137,7 +180,7 @@ export default function Page(){
    {shown>0&&<>
     <ol className="readings" aria-label="What this page can read">
      {rows.slice(0,shown).map((row,index)=><li key={row.id} className={`reading${row.optional?' optional':''}`}>
-      <TypedReading onComplete={index===shown-1&&phase==='reading'?advance:undefined}>
+      <TypedReading activeReadingRef={activeReadingRef} onComplete={index===shown-1&&phase==='reading'?advance:undefined}>
        <p className="r-label">{row.label}</p>
        <p className="r-value">{row.value}</p>
        {row.detail&&<p className="r-detail">{row.detail}</p>}
