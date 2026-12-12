@@ -1,5 +1,5 @@
 'use client';
-import {useEffect,useMemo,useRef,useState} from 'react';
+import {Fragment,cloneElement,useEffect,useMemo,useRef,useState} from 'react';
 import {readBrowser} from './browser.mjs';
 import {readDevice,readGraphics} from './device.mjs';
 import {canvasSample,audioSample} from './fingerprint.mjs';
@@ -10,16 +10,57 @@ import {buildReadings} from './readings.mjs';
 import Phishing from './Phishing';
 import Plug from './Plug';
 
-const AUTO_MS=9000;
+const TYPE_MS=65;
+const READING_PAUSE_MS=2200;
+
+function textLength(node){
+ if(typeof node==='string'||typeof node==='number')return Array.from(String(node)).length;
+ if(Array.isArray(node))return node.reduce((sum,child)=>sum+textLength(child),0);
+ if(node&&node.props)return textLength(node.props.children);
+ return 0;
+}
+function typeNode(node,state){
+ if(typeof node==='string'||typeof node==='number')return Array.from(String(node)).map((char,index)=>{
+  const position=state.position++;
+  return <span key={position} className={position<state.visible?'typed-char':'typed-char pending-char'}>{char}</span>;
+ });
+ if(Array.isArray(node))return node.map((child,index)=><Fragment key={index}>{typeNode(child,state)}</Fragment>);
+ if(node&&node.props){
+  const className=node.props.className||'';
+  if(className.includes('typing-label'))return cloneElement(node);
+  return cloneElement(node,{},typeNode(node.props.children,state));
+ }
+ return node;
+}
+function TypedReading({children,onComplete}){
+ const total=textLength(children);
+ const [visible,setVisible]=useState(0);
+ const onCompleteRef=useRef(onComplete);
+ onCompleteRef.current=onComplete;
+ useEffect(()=>{
+  setVisible(0);
+  let count=0;
+  const timer=setInterval(()=>{
+   count=Math.min(total,count+1);
+   setVisible(count);
+   if(count>=total){
+    clearInterval(timer);
+    setTimeout(()=>onCompleteRef.current?.(),READING_PAUSE_MS);
+   }
+  },TYPE_MS);
+  return ()=>clearInterval(timer);
+ },[total]);
+ const state={position:0,visible};
+ return <>{typeNode(children,state)}</>;
+}
 
 function Sun(){return <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>}
 function Moon(){return <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"/></svg>}
 
 export default function Page(){
  const [light,setLight]=useState(false);
- const [phase,setPhase]=useState('idle');
- const [shown,setShown]=useState(0);
- const [auto,setAuto]=useState(false);
+ const [phase,setPhase]=useState('reading');
+ const [shown,setShown]=useState(1);
  const [panel,setPanel]=useState(null);
 
  const [browser,setBrowser]=useState(null);
@@ -57,34 +98,25 @@ export default function Page(){
   localCandidates(window.RTCPeerConnection,{signal:controller.signal}).then(x=>{if(active)setRtc(x)});
   return ()=>{active=false;controller.abort()};
  },[]);
+ useEffect(()=>{
+  let active=true;
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),8000);
+  lookupAddress({signal:controller.signal}).then(data=>{if(active)setIp({status:'ready',data})}).catch(()=>{if(active)setIp({status:'error',data:null})}).finally(()=>clearTimeout(timer));
+  return ()=>{active=false;clearTimeout(timer);controller.abort()};
+ },[]);
  useEffect(()=>{setLight(document.documentElement.dataset.theme==='light')},[]);
  function toggle(){const next=!light;setLight(next);document.documentElement.dataset.theme=next?'light':'dark';try{sessionStorage.setItem('hackable-theme',next?'light':'dark')}catch{}}
 
  const rows=useMemo(()=>buildReadings({browser,device,graphics,canvas,audio,rtc,connection,ip}),[browser,device,graphics,canvas,audio,rtc,connection,ip]);
  const done=phase==='done';
 
- function next(){
+ function advance(){
   setShown(count=>{
    const value=Math.min(rows.length,count+1);
    if(value>=rows.length)setPhase('done');
    return value;
   });
- }
- function start(){setShown(1);setPhase(rows.length===1?'done':'reading')}
- useEffect(()=>{
-  if(!auto||phase!=='reading')return;
-  const timer=setTimeout(()=>next(),AUTO_MS);
-  return ()=>clearTimeout(timer);
- },[auto,phase,shown,rows.length]);
-
- async function runLookup(){
-  if(ip.status==='loading'||ip.status==='ready')return;
-  setIp({status:'loading',data:null});
-  const controller=new AbortController();
-  const timer=setTimeout(()=>controller.abort(),8000);
-  try{setIp({status:'ready',data:await lookupAddress({signal:controller.signal})})}
-  catch{setIp({status:'error',data:null})}
-  finally{clearTimeout(timer)}
  }
 
  const current=shown>0?rows[shown-1]:null;
@@ -97,30 +129,24 @@ export default function Page(){
    <p className="eyebrow">On the things we give away</p>
    <h1>How <i>hackable</i>{" "}<br/>are you?</h1>
 
-   {phase==='idle'&&<div className="intro">
+   <div className="intro">
     <p className="lede">Eleven things this page can read about you, one at a time, as slow as you like. Nothing to type, nothing to install.</p>
-    <button type="button" className="start" onClick={start}>start reading me</button>
-    <p className="fine">No score at the end. One reading asks a stranger for your IP, and only if you tap it.</p>
-   </div>}
+    <p className="fine">No score at the end. One reading asks for your IP, and this page reads it automatically.</p>
+   </div>
 
    {shown>0&&<>
     <ol className="readings" aria-label="What this page can read">
      {rows.slice(0,shown).map((row,index)=><li key={row.id} className={`reading${row.optional?' optional':''}`}>
-      <p className="r-label">{row.label}</p>
-      <p className="r-value">{row.value}</p>
-      {row.detail&&<p className="r-detail">{row.detail}</p>}
-      {row.id==='ip'&&ip.status!=='ready'&&<button type="button" className="inline-action" onClick={runLookup} disabled={ip.status==='loading'}>{ip.status==='loading'?'asking ipapi.co…':'look it up'}</button>}
-      <p className="r-how"><span>how we got this</span>{row.how}</p>
+      <TypedReading onComplete={index===shown-1&&phase==='reading'?advance:undefined}>
+       <p className="r-label">{row.label}</p>
+       <p className="r-value">{row.value}</p>
+       {row.detail&&<p className="r-detail">{row.detail}</p>}
+       <p className="r-how"><span className="typing-label">how we got this</span>{row.how}</p>
+      </TypedReading>
      </li>)}
     </ol>
     <p className="sr-only" role="status" aria-live="polite">{current?`${shown} of ${rows.length}: ${current.label}`:''}</p>
    </>}
-
-   {phase==='reading'&&<div className="controls">
-    <button type="button" className="next" onClick={next}>next<span>{shown} of {rows.length}</span></button>
-    <button type="button" className="auto-toggle" aria-pressed={auto} onClick={()=>setAuto(x=>!x)}>{auto?'auto · on':'auto · off'}</button>
-    <button type="button" className="rest" onClick={()=>{setShown(rows.length);setPhase('done')}}>show the rest</button>
-   </div>}
 
    {done&&<div className="after">
     <p className="after-lede">Eleven readings. You clicked once.</p>
@@ -140,7 +166,7 @@ export default function Page(){
      <p>Where an adblocker eats a sample, you see <em>unavailable</em>. That is a reading too. It means your browser refused, not that there was nothing to find.</p>
      <p className="sources">Background: <a href="https://developer.mozilla.org/en-US/docs/Glossary/Fingerprinting" target="_blank" rel="noreferrer">MDN on fingerprinting</a>.</p>
     </section>}
-    <p className="privacy-note">Readings stay in this tab. The one request this page can make is the IP lookup, and only when you tap it: ipapi.co receives your IP and normal request headers, and may log them under its <a href="https://ipapi.co/privacy/" target="_blank" rel="noreferrer">privacy policy</a>. Canvas and audio samples are hashed locally and never sent. Your theme choice lives in this tab&apos;s session storage. Reload and everything resets.</p>
+    <p className="privacy-note">Readings stay in this tab. The IP lookup runs as the page loads: the selected provider receives your IP and normal request headers, and may log them under its <a href="https://ipapi.co/privacy/" target="_blank" rel="noreferrer">privacy policy</a>. Canvas and audio samples are hashed locally and never sent. Your theme choice lives in this tab&apos;s session storage. Reload and everything resets.</p>
    </div>}
   </main>
   <footer><span>how hackable are you?</span><span>a mirror, not an attack</span></footer>

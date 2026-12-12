@@ -47,9 +47,9 @@ export function candidateLine(rtc) {
 }
 
 export function ipLines(ip) {
-  if (!ip || ip.status === 'idle') return { value: 'not looked up', detail: null };
-  if (ip.status === 'loading') return { value: 'asking ipapi.co…', detail: null };
-  if (ip.status === 'error') return { value: 'the lookup didn’t answer', detail: 'Every provider I tried failed. A blocker or a rate limit drops calls made from a page like this one. Not the same as hidden.' };
+  if (!ip || ip.status === 'idle') return { value: 'reading IP…', detail: null };
+  if (ip.status === 'loading') return { value: 'reading IP…', detail: null };
+  if (ip.status === 'error') return { value: 'IP read failed', detail: null };
   const data = ip.data || {};
   return {
     value: data.ip || 'no address returned',
@@ -66,11 +66,11 @@ export function buildReadings({ browser, device, graphics, canvas, audio, rtc, c
       label: 'your public IP',
       value: ipRow.value,
       detail: ipRow.detail,
-      how: ipRow.source === 'this site'
+      how: ipRow.source === 'server'
         ? "Your traffic arrived here, so this site's own server read the address and the network behind it. No third party had to see you."
         : ipRow.source
-        ? `One tap, and the answer came from ${ipRow.source}. It saw your IP to give it.`
-        : 'One tap asks for the address your traffic arrives from, an approximate area and the network that owns it. This page tries its own server first, then ipwho.is, ipinfo.io, ipapi.co and ipify. Each one sees your IP.',
+        ? `The answer came from ${ipRow.source}. It saw your IP to give it.`
+        : 'This page reads the address your traffic arrives from, an approximate area and the network that owns it. It tries its own server first, then ipwho.is, ipinfo.io, ipapi.co and ipify. Each one sees your IP.',
       ready: true,
       optional: true
     },
