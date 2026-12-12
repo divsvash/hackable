@@ -1,27 +1,39 @@
 'use client';
-import {TypedP} from './LiveBlog';
-import {Choice} from './Habits';
-import {lure, lookalikes, languageName} from './phishing.mjs';
-export default function Phishing({lookup,browser}){
- const ready=lookup.status==='ready';
- const draft=lure(ready?{provider:lookup.data.provider,area:lookup.data.area}:{});
+import {useState} from 'react';
+import {lure,lookalikes,languageName} from './phishing.mjs';
+import {habits,habitResponse} from './habits.mjs';
+
+export default function Phishing({ip}){
+ const [value,setValue]=useState('unknown');
+ const ready=ip.status==='ready';
+ const draft=lure(ready?{provider:ip.data.provider,area:ip.data.area}:{});
  const rows=lookalikes();
- const lang=browser?.languages?.[0]&&typeof Intl!=='undefined'&&Intl.DisplayNames?languageName(browser.languages[0],c=>new Intl.DisplayNames(['en'],{type:'language'}).of(c)):null;
- return <div className="phishing-flow">
-  <TypedP>So far I&apos;ve been reading. Now I&apos;d start writing. <em>Phishing</em> isn&apos;t an exploit. It&apos;s a message good enough that you do the work for me.</TypedP>
-  <TypedP>First I need a way to reach you: an email address, a phone number. This page has neither and never asks. I&apos;d buy them from a leaked list, scrape them from a profile, or guess a company&apos;s address format. <em>Cheap and boring.</em> Everything above just makes the message sound like it belongs.</TypedP>
-  <TypedP>Here&apos;s what I&apos;d draft from what this page has already read about you.</TypedP>
-  <TypedP className="lure" aria-label="A sample phishing text, written by this page and sent nowhere">{draft.text}</TypedP>
-  <TypedP>{draft.personal?<>The sender is your listed network provider. The place is the lookup&apos;s guess. Both are estimates, so for some of the people I send this to, they&apos;ll be wrong. That barely costs me anything. <em>I only need it to fit a few.</em></>:<>The lookup didn&apos;t give me a provider and an area, so I fell back to a generic notice. Less personal, still sendable. <em>A missing reading doesn&apos;t stop this one.</em></>}{lang&&lang!=='English'?<> Your browser prefers {lang}, so I&apos;d write it in that.</>:null}</TypedP>
-  <TypedP>Look at what the message does. It names someone you pay. It gives a deadline. It hands you a link so you don&apos;t stop to think. <em>Nothing in it is technical.</em></TypedP>
-  <TypedP>Then the link has to look right at a glance. I&apos;d register a name close to the real one. Take <em>google.com</em>.</TypedP>
-  <TypedP className="lookalike"><em>{rows[0].shown}</em> swaps the letter l for the digit one. It&apos;s a different, perfectly ordinary name, and on a phone it blurs.</TypedP>
-  <TypedP className="lookalike"><em>{rows[1].shown}</em> uses Cyrillic o twice. The browser&apos;s own parser reads it as <em>{rows[1].host}</em>. Browsers are built to catch mixed-script names and show that ugly form, so this one works far less often than it used to.</TypedP>
-  <TypedP className="lookalike"><em>{rows[2].shown}</em> doesn&apos;t touch the real google.com at all. The name that counts is the end of the address, <em>{rows[2].owner}</em>. Everything in front of it is a label I get to choose.</TypedP>
-  <TypedP>I wouldn&apos;t need any of that if you&apos;re rushed. So, honestly, <em>how do you usually react?</em></TypedP>
-  <Choice kind="message"/>
-  <TypedP>What beats me isn&apos;t spotting the fake. It&apos;s <em>not letting the message pick the route.</em> I wouldn&apos;t open the link. I&apos;d open the app, or type the address myself. If the account really has a problem, it will say so there.</TypedP>
-  <TypedP>A passkey is worse news for me than a strong password. It&apos;s tied to the real site&apos;s domain, so a lookalike page has nothing to sign. A password plus a texted code, I can relay through a fake page in real time.</TypedP>
-  <TypedP className="phishing-limits">What I haven&apos;t done: sent anything. This page can&apos;t send a message, and it built that text in your browser from readings that never left it. A real campaign needs a domain, hosting and a way past mail filters, and I&apos;m not claiming this draft would reach you or fool you. <a href="https://www.cisa.gov/secure-our-world/recognize-and-report-phishing" target="_blank" rel="noreferrer">CISA on recognising and reporting phishing.</a></TypedP>
- </div>
+ const lang=typeof Intl!=='undefined'&&Intl.DisplayNames?languageName(navigator.languages?.[0],c=>new Intl.DisplayNames(['en'],{type:'language'}).of(c)):null;
+ const message=habits.message;
+ return <section className="panel phishing">
+  <p>Everything above is reading. This is the writing part, and it is not an exploit. It is a message good enough that you do the work for me.</p>
+  <p>First I need a way to reach you. This page has no email and no number, and never asks. I would buy a list, or guess a company&apos;s address format. <em>Cheap and boring.</em></p>
+  <p>Here is what I would draft from what this page already has.</p>
+  <blockquote className="lure">{draft.text}</blockquote>
+  <p className="aside">{draft.personal?<>That sender is your listed provider and that place is the lookup&apos;s guess. Both are estimates, so they are wrong for plenty of people. It barely costs me anything. <em>I only need it to fit a few.</em></>:<>No provider and no area, so I fell back to a generic notice. Less personal, still sendable. A missing reading does not stop this one.</>}{lang&&lang!=='English'?<> Your browser prefers {lang}, so I would write it in that.</>:null}</p>
+  <p>Look at what the message does. It names someone you pay, it gives you a deadline, it hands you a link so you don&apos;t stop to think. <em>Nothing in it is technical.</em></p>
+  <p>Then the link has to survive a glance. Take <em>google.com</em>.</p>
+  <ul className="lookalikes">
+   <li><em>{rows[0].shown}</em> swaps the letter l for the digit one. A different, perfectly ordinary name, and it blurs on a phone.</li>
+   <li><em>{rows[1].shown}</em> uses Cyrillic o twice. The browser&apos;s own parser reads it as <em>{rows[1].host}</em>, and browsers are built to show mixed-script names in that ugly form, so this one works far less often than it used to.</li>
+   <li><em>{rows[2].shown}</em> never touches the real google.com. The name that counts is the end of the address, <em>{rows[2].owner}</em>. Everything in front of it is a label I get to choose.</li>
+  </ul>
+  <p>I would not need any of that if you were rushed. So, honestly, how do you usually react?</p>
+  <div className="choice">
+   <label htmlFor="habit-message">{message.label}</label>
+   <select id="habit-message" value={value} onChange={event=>setValue(event.target.value)}>
+    {message.options.map(([id,label])=><option key={id} value={id}>{label}</option>)}
+   </select>
+   <p className="choice-note">Optional. Stays on this page.</p>
+   <p className="choice-response" aria-live="polite">{habitResponse('message',value)}</p>
+  </div>
+  <p>What beats me is not spotting the fake. It is <em>not letting the message pick the route.</em> Open the app, or type the address yourself. If the account really has a problem, it will say so there.</p>
+  <p>A passkey is worse news for me than a strong password. It is tied to the real site&apos;s domain, so a lookalike page has nothing to sign. A password plus a texted code, I can relay through a fake page while you wait.</p>
+  <p className="sources">Nothing was sent. That draft was assembled in your browser from readings that never left it. A real campaign needs a domain, hosting and a way past mail filters, and I am not claiming this would reach you. <a href="https://www.cisa.gov/secure-our-world/recognize-and-report-phishing" target="_blank" rel="noreferrer">CISA on recognising and reporting phishing</a>.</p>
+ </section>
 }
